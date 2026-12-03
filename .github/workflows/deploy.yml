@@ -1,0 +1,63 @@
+name: Test, build & deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to publish the built site to the gh-pages branch
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: true
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit & UI tests
+        run: npm test
+
+      - name: Type-check & build
+        run: npm run build
+        env:
+          # Optional: set as repository *variables* (Settings → Secrets and variables → Actions → Variables)
+          # to pre-configure cloud sync on every device. Only the PUBLIC anon/publishable key belongs here –
+          # never the service_role / secret key.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+
+      - name: Prepare static site
+        run: |
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+
+      - name: Publish to gh-pages branch
+        if: github.event_name != 'pull_request'
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: dist
+          single-commit: true
+
+      - name: Smoke-test live site
+        if: github.event_name != 'pull_request'
+        run: |
+          URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          for i in $(seq 1 30); do
+            if curl -fsS "$URL" | grep -q "VCE Study Hub"; then echo "Live: $URL"; exit 0; fi
+            sleep 10
+          done
+          echo "::warning::Site not reachable yet at $URL (Pages may still be propagating)"
