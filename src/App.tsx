@@ -40,7 +40,9 @@ function SyncBadge() {
 
 export default function App() {
   const loc = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [loc.pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
   return (
     <div className="shell">
       <aside className="sidebar no-print">

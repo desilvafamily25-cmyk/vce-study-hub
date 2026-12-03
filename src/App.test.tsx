@@ -42,6 +42,20 @@ describe('app smoke tests', () => {
     expect(saved.resources.every((r: { designClass: string }) => r.designClass === 'unverified')).toBe(true);
   });
 
+  it('navigates between every section without crashing', () => {
+    renderAt('/');
+    for (const [label, heading] of [
+      ['Resources', /Resource library/],
+      ['Questions', /Question bank/],
+      ['Planner', /Study planner/],
+      ['Settings', /Settings & data/],
+      ['Dashboard', /Dashboard/],
+    ] as const) {
+      fireEvent.click(screen.getAllByRole('link', { name: label })[0]);
+      expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+    }
+  });
+
   it('adds a study task in the planner', () => {
     renderAt('/planner');
     fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Galvanic cell practice' } });

@@ -107,7 +107,7 @@ export default function Dashboard() {
                 </div>
                 <Progress value={p.avgConfidence} color={s.color} label={`${s.name} confidence`} />
                 <div className="kv small">
-                  <span>{p.questions} questions · {p.attempts} attempts</span>
+                  <span>{p.questions} question{p.questions === 1 ? "" : "s"} · {p.attempts} attempt{p.attempts === 1 ? "" : "s"}</span>
                   <span>{p.accuracyPct === null ? '—' : `${p.accuracyPct}% acc.`}</span>
                 </div>
                 <div className="kv small">
